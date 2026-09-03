@@ -85,6 +85,15 @@
     margin:0;letter-spacing:-.01em;text-wrap:balance;direction:ltr;text-align:start;
   }
   .sub{color:var(--muted);font-size:.95rem;margin:2px 0 0}
+  .month-field{display:flex;align-items:baseline;gap:8px;margin-top:4px;flex-wrap:wrap}
+  .month-field > span{color:var(--muted);font-size:.95rem;font-weight:500;flex:none}
+  .month-field input{
+    border:none;border-bottom:2px dashed var(--line);background:transparent;color:var(--ink);
+    font-family:"Cairo",sans-serif;font-weight:700;font-size:1.05rem;
+    padding:2px 4px;outline:none;min-width:120px;max-width:180px;
+  }
+  .month-field input:focus{border-bottom-color:var(--accent)}
+  .month-field input::placeholder{font-family:"Tajawal";font-weight:400;color:var(--muted)}
   .theme-btn{
     margin-inline-start:auto;border:1px solid var(--line);background:var(--card);
     color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer;
@@ -232,7 +241,10 @@
       <div class="logo">ر</div>
       <div>
         <h1>Monthly Expenses</h1>
-        <p class="sub" id="monthLabel"></p>
+        <div class="month-field">
+          <span>مصروفات شهر</span>
+          <input id="monthInput" type="text" autocomplete="off" placeholder="اكتب اسم الشهر…" aria-label="الشهر">
+        </div>
       </div>
       <button class="theme-btn" id="themeBtn" type="button" aria-label="تبديل المظهر">
         <span id="themeIcon">◐</span><span id="themeTxt">المظهر</span>
@@ -244,12 +256,12 @@
     <div class="card sal-card base">
       <label for="baseSalary">الراتب الأساسي</label>
       <div class="sal-input">
-        <input id="baseSalary" type="text" inputmode="decimal" autocomplete="off" value="4000">
+        <input id="baseSalary" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
         <span class="cur">ر.س</span>
       </div>
     </div>
     <div class="card sal-card net">
-      <label for="netSalary">الراتب الذي نزل</label>
+      <label for="netSalary">الراتب المستلم</label>
       <div class="sal-input">
         <input id="netSalary" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
         <span class="cur">ر.س</span>
@@ -339,14 +351,15 @@
              dateMode:!!def.dateMode, items:[ newItem(!!def.dateMode) ] };
   }
   function freshState(){
-    return { base:"4000", net:"", savings:"", installment:"", categories: DEFAULT_CATS.map(newCat) };
+    return { month:"", base:"", net:"", savings:"", installment:"", categories: DEFAULT_CATS.map(newCat) };
   }
 
   function load(){
     try{
       var s = JSON.parse(localStorage.getItem(KEY));
       if(s && Array.isArray(s.categories)){
-        s.base = s.base != null ? s.base : "4000";
+        s.month = s.month != null ? s.month : "";
+        s.base = s.base != null ? s.base : "";
         s.net  = s.net  != null ? s.net  : "";
         s.savings = s.savings != null ? s.savings : "";
         s.installment = s.installment != null ? s.installment : "";
@@ -364,9 +377,9 @@
       var old = JSON.parse(localStorage.getItem(OLD_KEY));
       if(old && Array.isArray(old.expenses)){
         var st = freshState();
-        st.base = old.base != null ? String(old.base) : "4000";
+        st.base = old.base != null ? String(old.base) : "";
         st.net  = (old.net === "" || old.net == null) ? "" : String(old.net);
-        st.savings = ""; st.installment = "";
+        st.savings = ""; st.installment = ""; st.month = "";
         var items = old.expenses
           .filter(function(x){ return (x.name && x.name.trim()) || x.amount; })
           .map(function(x){ return {id:uid(), name:x.name||"", amount:x.amount===""?"":String(x.amount)}; });
@@ -404,11 +417,10 @@
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
 
-  // month label
-  try{
-    document.getElementById("monthLabel").textContent =
-      new Intl.DateTimeFormat("ar-SA",{month:"long",year:"numeric"}).format(new Date());
-  }catch(e){ document.getElementById("monthLabel").textContent = "هذا الشهر"; }
+  // month field (free text: أغسطس / سبتمبر / ...)
+  var monthEl = document.getElementById("monthInput");
+  monthEl.value = state.month || "";
+  monthEl.addEventListener("input", function(){ state.month = monthEl.value; save(); });
 
   // ---- theme ----
   var themeBtn = document.getElementById("themeBtn");
@@ -672,7 +684,7 @@
   document.getElementById("resetBtn").addEventListener("click", function(){
     if(confirm("متأكد أنك تريد مسح جميع البيانات والبدء من جديد؟")){
       state = freshState(); save();
-      baseEl.value = group(state.base); netEl.value = ""; saveEl.value = ""; instEl.value = "";
+      monthEl.value = ""; baseEl.value = ""; netEl.value = ""; saveEl.value = ""; instEl.value = "";
       renderCats(); computeSummary();
     }
   });
