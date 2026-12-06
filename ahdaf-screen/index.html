@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>شاشة المكتب</title>
+<style>html,body{margin:0;height:100%;background:#14002e;color:#fff;font:600 26px/1.6 system-ui,sans-serif}body{display:grid;place-items:center;text-align:center}p{margin:0 24px}</style></head>
+<body><p id="m"></p>
+<script>
+// «شاشة المكتب» moved to the AHDAF GitHub account. Every old link (TV, laptop, phones) goes to the same page there,
+// carrying the board, and for the control panel its key, that this browser remembered.
+(function () {
+  var NEW = 'https://ahdafmarketing.github.io/ahdaf-screen/';
+  var edit = /edit\.html$/.test(location.pathname);
+  var h = new URLSearchParams(location.hash.slice(1)), hash = location.hash;
+  function mem(k) { try { var v = localStorage.getItem(k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } }
+  var need = edit ? (!h.get('t') || !h.get('k')) : !h.get('t');
+  if (need) {
+    if (edit) { if (!h.get('t') && mem('ed:t')) h.set('t', mem('ed:t')); if (!h.get('k') && mem('ed:k')) h.set('k', mem('ed:k')); }
+    else if (mem('scr:topic')) h.set('t', mem('scr:topic'));
+    hash = h.toString() ? '#' + h.toString() : '';
+  }
+  var to = window.__to = NEW + (edit ? 'edit.html' : '') + location.search + hash;
+  function wait() { document.getElementById('m').textContent = 'شاشة المكتب تنتقل لرابطها الجديد، لحظات…'; setTimeout(go, 30000); }
+  function go() {
+    fetch(NEW + 'version.txt?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (r.ok) location.replace(to); else wait(); }).catch(wait);
+  }
+  go();
+})();
+</script></body></html>
